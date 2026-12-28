@@ -1,0 +1,3 @@
+{
+  "rewrites": [{ "source": "/(inicio|destaques|sabores|galeria|sobre|montar|contacto|avaliacoes)", "destination": "/index.html" }]
+}
