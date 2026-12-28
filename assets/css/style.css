@@ -3,7 +3,6 @@
 /* Hallmark · waive 80 · the marble stand carries six real photographed cakes · the owner's cakes need a surface to turn on, and the user approved the marble stand */
 /* Hallmark · waive 83 · every photograph is the shop's own work · a cake maker is chosen by looking at the cakes */
 /* Hallmark · note: no Node on this machine, sloplint did not run; gates walked by eye */
-@property --glow{syntax:"<color>";inherits:true;initial-value:#561227}
 :root{
   --choc:#1d0c11;--choc-2:#33121b;--ivory:#f8f3ed;--paper:#fffdfa;--gold:#d9be8c;--gold-hi:#ecd9b3;--ink:#2a0f16;--wine:#4f1022;--muted:#6c4a50;--soft:#dcc9c0;
   --line:#d9be8c47;--edge:#8f6a6a;--shade:#0f0508b3;--shade-2:#0f05086b;--fold:#3a151f38;--fold-2:#3a151f0d;--fold-0:#3a151f00;--mask:#000000;--white:#ffffff;--lift:#ffffff17;--lift-0:#ffffff00;
@@ -60,7 +59,9 @@ header{position:sticky;top:0;z-index:20;background:var(--choc);color:var(--ivory
 .menu-btn span::before{transform:translateY(-8px)}
 
 /* hero: the ground is one flat colour, taken from the cake in front */
-.hero{position:relative;overflow:clip;color:var(--ivory);background:radial-gradient(75% 85% at 50% 60%,var(--lift),var(--lift-0)) var(--glow);transition:--glow 1.4s ease}
+.hero{position:relative;isolation:isolate;overflow:clip;color:var(--ivory);background:var(--cake-0)}
+.tint{position:absolute;inset:0;z-index:-1;background:radial-gradient(75% 85% at 50% 60%,var(--lift),var(--lift-0)) var(--glow,var(--cake-0));opacity:0;transition:opacity 1.4s ease}
+.tint.on{opacity:1}
 .word{position:absolute;top:.08em;left:0;right:0;text-align:center;font:400 min(16.2vw,310px)/1.1 var(--head);letter-spacing:-.035em;white-space:nowrap;color:var(--ivory);transition:opacity .4s ease,transform .8s var(--slow)}
 .word.out{opacity:0;transform:translateY(24px)}
 .hero-in{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,620px) minmax(0,1fr);gap:var(--space-4);align-items:end;width:min(1360px,100% - 2 * var(--space-5));margin-inline:auto;height:clamp(600px,calc(100svh - var(--bar)),820px);padding-bottom:var(--space-6)}
@@ -237,7 +238,7 @@ dialog .actions{justify-content:center}
   .hero-in{display:flex;flex-direction:column;align-items:stretch;height:auto;gap:var(--space-5);padding:15vw 0 var(--space-5)}
   .word{font-size:16.2vw}
   .orbit{order:-1;height:300px}
-  .orbit img{height:246px;bottom:32px}
+  .orbit img{height:246px;bottom:32px;filter:none}
   .hero-text{text-align:center;padding:0}
   .lead{margin:var(--space-2) auto var(--space-4);font-size:1.0625rem;max-width:none}
   .hero .btn{width:100%}

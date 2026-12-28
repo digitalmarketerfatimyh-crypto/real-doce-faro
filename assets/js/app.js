@@ -100,10 +100,16 @@
   let angle = 0, goal = 0, raf = 0, dragX = null, idle = 0, shown = 0, wordTimer = 0, heroSeen = true;
   const nameOf = i => t(cakes[i].dataset.pt, cakes[i].dataset.name);
   const front = a => ((Math.round(-a / gap) % N) + N) % N;
+  /* the ground colour cross-fades between two layers: only opacity moves, so phones stay smooth */
+  const tints = [0, 1].map(() => { const d = document.createElement('div'); d.className = 'tint'; hero.prepend(d); return d; });
+  let side = 0;
   function present(i, now) {
     if (i === shown && !now) return;
     shown = i;
-    hero.style.setProperty('--glow', `var(--cake-${i})`);
+    tints[side].classList.remove('on');
+    side = 1 - side;
+    tints[side].style.setProperty('--glow', `var(--cake-${i})`);
+    tints[side].classList.add('on');
     $$('button', pick).forEach((b, k) => b.setAttribute('aria-pressed', k === i));
     clearTimeout(wordTimer);
     if (now || reduced) { word.textContent = nameOf(i); word.classList.remove('out'); return; }
@@ -111,13 +117,15 @@
     wordTimer = setTimeout(() => { word.textContent = nameOf(shown); word.classList.remove("out"); }, 380);
   }
   const landed = cakes.map(() => reduced ? 1 : 0); // 0 = in the air, 1 = on the stand
+  let orbitW = orbit.clientWidth;
   function drawOrbit() {
-    const w = orbit.clientWidth, rx = w * .38, lift = w * .19;
+    const w = orbitW, rx = w * .38, lift = w * .19;
     cakes.forEach((img, i) => {
       const a = angle + i * gap, z = (Math.cos(a) + 1) / 2;
-      img.style.transform = `translate(calc(-50% + ${(Math.sin(a) * rx).toFixed(1)}px), ${(-(1 - z) * lift - (1 - landed[i]) * 190).toFixed(1)}px) scale(${(.34 + .66 * z * z * z).toFixed(3)})`;
-      img.style.zIndex = Math.round(z * 100) + 1;
-      img.style.opacity = Math.min(1, landed[i] * 2.2);
+      img.style.transform = `translate(calc(-50% + ${(Math.sin(a) * rx).toFixed(2)}px), ${(-(1 - z) * lift - (1 - landed[i]) * 190).toFixed(2)}px) scale(${(.34 + .66 * z * z * z).toFixed(4)})`;
+      const layer = Math.round(z * 100) + 1, seen = Math.min(1, landed[i] * 2.2);
+      if (img.layer !== layer) img.style.zIndex = img.layer = layer;
+      if (img.seen !== seen) img.style.opacity = img.seen = seen;
     });
   }
   function glide() {
@@ -136,11 +144,18 @@
     if (d > N / 2) d -= N; if (d < -N / 2) d += N;
     idle = Date.now() + 4500; turnTo((Math.round(goal / gap) - d) * gap);
   }; });
-  orbit.addEventListener('pointerdown', e => { dragX = e.clientX; cancelAnimationFrame(raf); raf = 0; orbit.setPointerCapture(e.pointerId); });
-  orbit.addEventListener('pointermove', e => { if (dragX === null) return; angle += (e.clientX - dragX) * .007; goal = angle; dragX = e.clientX; drawOrbit(); present(front(angle)); });
-  for (const n of ['pointerup', 'pointercancel']) orbit.addEventListener(n, () => { if (dragX === null) return; dragX = null; idle = Date.now() + 500; if (stopped) turnTo(Math.round(angle / gap) * gap); });
-  new ResizeObserver(drawOrbit).observe(orbit);
-  /* the turntable moves by itself: it slows as each cake reaches the front, then carries on */
+  /* a tap or a scroll that starts on the cakes does not stop them; only a sideways drag takes hold */
+  let downX = null;
+  orbit.addEventListener('pointerdown', e => { downX = e.clientX; });
+  orbit.addEventListener('pointermove', e => {
+    if (dragX === null) {
+      if (downX === null || Math.abs(e.clientX - downX) < 6) return;
+      dragX = e.clientX; cancelAnimationFrame(raf); raf = 0; orbit.setPointerCapture(e.pointerId);
+    }
+    angle += (e.clientX - dragX) * .007; goal = angle; dragX = e.clientX; drawOrbit(); present(front(angle)); });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { downX = null; if (dragX === null) return; dragX = null; idle = 0; if (stopped) turnTo(Math.round(angle / gap) * gap); });
+  new ResizeObserver(() => { orbitW = orbit.clientWidth; drawOrbit(); }).observe(orbit);
+  /* the turntable moves by itself: at an even pace, a touch slower as each cake passes the front */
   const spinBtn = $('.spin');
   let stopped = reduced, ticking = false, before = 0, arrived = reduced;
   const paintSpin = () => { spinBtn.textContent = stopped ? t('Rodar os bolos', 'Turn the cakes') : t('Parar os bolos', 'Stop the cakes'); };
@@ -149,7 +164,7 @@
     const dt = Math.min((now - before) / 1000, .05);
     before = now;
     if (arrived && dragX === null && !raf && Date.now() > idle) {
-      angle -= dt * .42 * (1 - .78 * Math.cos(N * angle));
+      angle -= dt * .28 * (1 - .2 * Math.cos(N * angle));
       goal = angle;
       drawOrbit(); present(front(angle));
     }
@@ -167,7 +182,7 @@
       order.forEach((c, k) => { const p = Math.min(1, Math.max(0, (s - k * .2) / .95)); landed[c] = 1 - (1 - p) ** 3; });
       drawOrbit();
       if (s < order.length * .2 + .95) requestAnimationFrame(step);
-      else { arrived = true; idle = Date.now() + 900; }
+      else { arrived = true; }
     });
     Promise.race([Promise.all(cakes.map(c => c.decode().catch(() => {}))), new Promise(r => setTimeout(r, 1500))]).then(() => land(performance.now()));
   }
@@ -296,6 +311,7 @@
   function setLang(l) {
     lang = l; localStorage.setItem('rd-lang', l);
     document.documentElement.lang = l === 'en' ? 'en' : 'pt-PT';
+    document.title = t('Real Doce Faro: bolos personalizados feitos à mão', 'Real Doce Faro: custom cakes made by hand');
     $$('[data-en]').forEach(el => { el.dataset.pt ??= el.textContent; el.textContent = l === 'en' ? el.dataset.en : el.dataset.pt; });
     $('.lang').textContent = l === 'en' ? 'PT' : 'EN';
     $$('button', pick).forEach((b, i) => { b.textContent = nameOf(i); });
